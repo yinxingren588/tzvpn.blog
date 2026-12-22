@@ -1,0 +1,98 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+}
+
+const { post } = Astro.props;
+const { title, description, pubDate, category, tags, readingTime } = post.data;
+
+const formattedDate = pubDate.toLocaleDateString('zh-CN', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+---
+
+<article class="post-card" data-category={category} data-search={`${title} ${description} ${tags.join(' ')}`.toLowerCase()}>
+  <div class="post-card-meta">
+    <a href={`/categories/${encodeURIComponent(category)}`} class="badge">{category}</a>
+    <span class="meta-dot">&middot;</span>
+    <time datetime={pubDate.toISOString()}>{formattedDate}</time>
+    <span class="meta-dot">&middot;</span>
+    <span>{readingTime}</span>
+  </div>
+
+  <h3 class="post-card-title">
+    <a href={`/blog/${post.id}`}>{title}</a>
+  </h3>
+
+  <p class="post-card-desc">{description}</p>
+
+  {
+    tags.length > 0 && (
+      <div class="post-card-tags">
+        {tags.slice(0, 3).map((tag) => (
+          <span class="tag">#{tag}</span>
+        ))}
+      </div>
+    )
+  }
+</article>
+
+<style>
+  .post-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.4rem;
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .post-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+    box-shadow: var(--shadow-md);
+  }
+
+  .post-card-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    font-size: 0.82rem;
+    color: var(--text-faint);
+    margin-bottom: 0.75rem;
+  }
+
+  .post-card-title {
+    margin: 0 0 0.6rem;
+    font-size: 1.18rem;
+    line-height: 1.4;
+  }
+
+  .post-card-title a:hover {
+    color: var(--accent);
+  }
+
+  .post-card-desc {
+    margin: 0 0 1.1rem;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .post-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+</style>

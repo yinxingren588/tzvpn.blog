@@ -1,0 +1,570 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostCard from '../components/PostCard.astro';
+import BrandGrid from '../components/BrandGrid.astro';
+import { SITE_TITLE, SITE_SUBTITLE, SITE_DESCRIPTION, CATEGORIES } from '../consts';
+
+const allPosts = (await getCollection('blog')).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+const latestPosts = allPosts.slice(0, 6);
+
+const allBrands = await getCollection('brands');
+const topSpeedBrands = [...allBrands]
+  .sort((a, b) => b.data.speedMean - a.data.speedMean)
+  .slice(0, 5);
+const maxMean = topSpeedBrands[0]?.data.speedMean || 120;
+
+const faqs = [
+  {
+    q: '什么是 IEPL / IPLC 专线？和普通公网中转有什么区别？',
+    a: 'IEPL（国际以太网专线）与 IPLC（国际私有租用线路）的跨境传输段不经过拥堵的公网国际出口，因此在晚高峰 20:00–23:00 依然能保持较低延迟与极少丢包，稳定性明显优于普通公网直连或中转线路。',
+  },
+  {
+    q: '为什么测速图峰值很高，但看 4K 视频还是偶尔卡顿？',
+    a: '单节点峰值速度只代表瞬时上限，日常流畅度更取决于「平均速度（Mean）」与「RTT 延迟」。建议在挑选品牌时优先关注均速表现（例如 50 Mbps 以上即可稳定支撑 4K 流媒体），并选择物理距离更近的香港、日本或新加坡节点。',
+  },
+  {
+    q: '月付套餐、年付套餐和不限时流量包应该怎么选？',
+    a: '高频用户（每日使用 AI 工具、观看流媒体、远程办公）建议先月付实测本地宽带表现，确认稳定后再转年付以降低单月成本；低频或备用需求则推荐购买「不限时流量包」，用多少扣多少，不会每月过期浪费。',
+  },
+  {
+    q: '官方专属客户端和 Clash / Shadowrocket 等第三方客户端有什么区别？',
+    a: '官方客户端通常开箱即用、内置最新节点与规则，安全性与抗封锁策略更统一；第三方客户端（如 Clash Verge、Shadowrocket）则自由度更高，支持自定义分流规则与多机场聚合。部分专线品牌仅支持官方客户端，购买前可在品牌详情页提前确认。',
+  },
+  {
+    q: '连接后如何确认自己没有发生 DNS 泄漏或真实 IP 暴露？',
+    a: '建议在代理客户端中开启 TUN 模式（虚拟网卡）并配置加密 DNS（DoH/DoT），随后访问 ipleak.net 或 dnsleaktest.com 检测：若结果中不再出现本地运营商 DNS，即说明流量已被安全接管。',
+  },
+];
+---
+
+<BaseLayout>
+  <section class="hero">
+    <div class="hero-grid-bg" aria-hidden="true"></div>
+    <div class="container hero-inner">
+      <div class="hero-badge badge badge-emerald">
+        <span class="pulse-dot"></span>
+        <span>{SITE_SUBTITLE}</span>
+      </div>
+
+      <h1 class="hero-title">
+        探索更自由、更安全的<span class="accent-text">网络连接</span>
+      </h1>
+
+      <p class="hero-desc">
+        欢迎来到 <strong>{SITE_TITLE}</strong>。{SITE_DESCRIPTION}
+      </p>
+
+      <div class="hero-actions">
+        <a href="/brands" class="btn btn-primary">查看推荐品牌与测速</a>
+        <a href="/blog" class="btn btn-outline">阅读技术教程</a>
+      </div>
+
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <strong>9 大品牌</strong>
+          <span>完整套餐与优惠码追踪</span>
+        </div>
+        <div class="hero-stat">
+          <strong>60 节点基准</strong>
+          <span>真实均速、峰值与 RTT 延迟</span>
+        </div>
+        <div class="hero-stat">
+          <strong>协议深度解析</strong>
+          <span>VLESS / Trojan / WireGuard</span>
+        </div>
+        <div class="hero-stat">
+          <strong>隐私安全实战</strong>
+          <span>DNS 泄漏与分流规则指南</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">推荐品牌导航</h2>
+        <p class="section-subtitle">精选常用加速与网络服务品牌，点击直达官方入口</p>
+      </div>
+      <a href="/brands" class="section-more">品牌专页 &rarr;</a>
+    </div>
+
+    <BrandGrid />
+  </section>
+
+  <section class="container section">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">实测速度榜 Top 5</h2>
+        <p class="section-subtitle">基于 60 节点并发测速基准，按平均下载速率（Mean）排序</p>
+      </div>
+      <a href="/brands" class="section-more">完整 9 品牌对比 &rarr;</a>
+    </div>
+
+    <div class="leaderboard">
+      {
+        topSpeedBrands.map((brand, idx) => {
+          const b = brand.data;
+          const pct = Math.min(100, Math.round((b.speedMean / maxMean) * 100));
+          return (
+            <div class="lb-row">
+              <div class="lb-rank">#{idx + 1}</div>
+              <a href={`/brands/${brand.id}`} class="lb-brand">
+                <img src={b.logo} alt={b.name} width="34" height="34" loading="lazy" />
+                <div>
+                  <div class="lb-name">
+                    {b.name}
+                    {brand.id === 'yinxingren' && <span class="lb-star">主推</span>}
+                  </div>
+                  <div class="lb-line">{b.lineType} · 延迟 {b.speedRtt} ms</div>
+                </div>
+              </a>
+              <div class="lb-bar-wrap">
+                <div class="lb-bar" style={`width: ${pct}%`}></div>
+              </div>
+              <div class="lb-metrics">
+                <strong class="lb-mean">{b.speedMean} Mbps</strong>
+                <span>峰值 {b.speedPeak} Mbps</span>
+              </div>
+              <div class="lb-actions">
+                <a href={`/brands/${brand.id}`} class="lb-btn">测速图</a>
+                <a href={b.url} target="_blank" rel="noopener noreferrer nofollow" class="lb-btn primary">官网 ↗</a>
+              </div>
+            </div>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <section class="container section">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">专栏分类</h2>
+        <p class="section-subtitle">围绕网络代理、隐私保护与客户端实战的系统化内容</p>
+      </div>
+      <a href="/categories" class="section-more">查看全部分类 &rarr;</a>
+    </div>
+
+    <div class="categories-grid">
+      {
+        CATEGORIES.map((cat) => {
+          const count = allPosts.filter((p) => p.data.category === cat.name).length;
+          return (
+            <a href={`/categories/${encodeURIComponent(cat.slug)}`} class="category-card">
+              <div class="category-card-top">
+                <span class="category-name">{cat.name}</span>
+                <span class="category-count">{count} 篇</span>
+              </div>
+              <p class="category-desc">{cat.description}</p>
+            </a>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <section class="container section">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">最新发布</h2>
+        <p class="section-subtitle">精选教程、协议解析与安全指南</p>
+      </div>
+      <a href="/blog" class="section-more">全部文章 &rarr;</a>
+    </div>
+
+    {
+      latestPosts.length > 0 ? (
+        <div class="posts-grid">
+          {latestPosts.map((post) => (
+            <PostCard post={post} />
+          ))}
+        </div>
+      ) : (
+        <div class="empty-state">暂无文章，请在 <code>src/content/blog/</code> 中添加 Markdown 文章。</div>
+      )
+    }
+  </section>
+
+  <section class="container section">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">常见问题与选购答疑</h2>
+        <p class="section-subtitle">快速了解专线原理、测速指标与客户端配置要点</p>
+      </div>
+      <a href="/blog" class="section-more">更多教程 &rarr;</a>
+    </div>
+
+    <div class="faq-list">
+      {
+        faqs.map((item, i) => (
+          <details class="faq-item" open={i === 0}>
+            <summary class="faq-q">
+              <span>{item.q}</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </summary>
+            <p class="faq-a">{item.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: 4.5rem 0 4rem;
+    border-bottom: 1px solid var(--border);
+    background: radial-gradient(circle at 50% 0%, var(--accent-soft), transparent 65%);
+  }
+
+  .hero-grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, var(--border) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse 70% 80% at 50% 20%, #000 30%, transparent 100%);
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  .hero-inner {
+    position: relative;
+    max-width: 780px;
+    text-align: center;
+  }
+
+  .hero-badge {
+    margin-bottom: 1.25rem;
+  }
+
+  .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--emerald);
+  }
+
+  .hero-title {
+    margin: 0 0 1rem;
+    font-size: clamp(2rem, 4.5vw, 3.1rem);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .accent-text {
+    color: var(--accent);
+  }
+
+  .hero-desc {
+    margin: 0 auto 2rem;
+    max-width: 600px;
+    font-size: 1.05rem;
+    color: var(--text-muted);
+  }
+
+  .hero-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    margin-bottom: 2.5rem;
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.85rem;
+    text-align: left;
+  }
+
+  .hero-stat {
+    padding: 0.9rem 1rem;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--bg-elevated) 85%, transparent);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .hero-stat strong {
+    font-size: 0.96rem;
+    color: var(--accent);
+  }
+
+  .hero-stat span {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 720px) {
+    .hero-stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .section {
+    padding-top: 3.25rem;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .section-title {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+
+  .section-subtitle {
+    margin: 0.25rem 0 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+  }
+
+  .section-more {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1rem;
+  }
+
+  .category-card {
+    padding: 1.15rem 1.25rem;
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .category-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .category-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.45rem;
+  }
+
+  .category-name {
+    font-weight: 700;
+    font-size: 1.02rem;
+  }
+
+  .category-count {
+    font-size: 0.78rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 0.15rem 0.5rem;
+    border-radius: 9999px;
+    font-weight: 600;
+  }
+
+  .category-desc {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .empty-state {
+    padding: 2.5rem;
+    text-align: center;
+    border-radius: var(--radius-md);
+    border: 1px dashed var(--border-strong);
+    color: var(--text-muted);
+  }
+
+  /* Speed Leaderboard */
+  .leaderboard {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .lb-row {
+    display: grid;
+    grid-template-columns: 42px 230px 1fr 140px 136px;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.9rem 1.15rem;
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+  }
+
+  .lb-rank {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--accent);
+  }
+
+  .lb-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+
+  .lb-brand img {
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .lb-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .lb-star {
+    font-size: 0.68rem;
+    padding: 0.08rem 0.35rem;
+    border-radius: 4px;
+    background: var(--emerald-soft);
+    color: var(--emerald);
+  }
+
+  .lb-line {
+    font-size: 0.76rem;
+    color: var(--text-faint);
+  }
+
+  .lb-bar-wrap {
+    height: 10px;
+    border-radius: 9999px;
+    background: var(--bg-subtle);
+    overflow: hidden;
+  }
+
+  .lb-bar {
+    height: 100%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, var(--accent), var(--emerald));
+  }
+
+  .lb-metrics {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .lb-mean {
+    font-size: 0.92rem;
+    color: var(--accent);
+  }
+
+  .lb-metrics span {
+    font-size: 0.74rem;
+    color: var(--text-faint);
+  }
+
+  .lb-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.45rem;
+  }
+
+  .lb-btn {
+    padding: 0.32rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .lb-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b0f17;
+  }
+
+  :global([data-theme="light"]) .lb-btn.primary {
+    color: #ffffff;
+  }
+
+  /* FAQ */
+  .faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .faq-item {
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    padding: 1rem 1.25rem;
+  }
+
+  .faq-q {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    font-weight: 600;
+    font-size: 0.98rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .faq-q::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-icon {
+    font-size: 1.2rem;
+    color: var(--accent);
+    transition: transform 0.15s ease;
+  }
+
+  .faq-item[open] .faq-icon {
+    transform: rotate(45deg);
+  }
+
+  .faq-a {
+    margin: 0.75rem 0 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+
+  @media (max-width: 860px) {
+    .lb-row {
+      grid-template-columns: 36px 1fr auto;
+      grid-template-rows: auto auto;
+    }
+    .lb-bar-wrap {
+      grid-column: 1 / -1;
+    }
+    .lb-actions {
+      grid-column: 1 / -1;
+      justify-content: flex-start;
+    }
+  }
+</style>

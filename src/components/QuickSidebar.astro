@@ -1,0 +1,372 @@
+---
+import { getCollection } from 'astro:content';
+
+const brands = (await getCollection('brands')).sort((a, b) => a.data.order - b.data.order);
+const featured = brands.find((b) => b.id === 'yinxingren') || brands[0];
+const f = featured?.data;
+---
+
+<aside class="quick-dock" id="quick-dock" aria-label="快捷导航栏">
+  <button
+    type="button"
+    class="quick-toggle"
+    id="quick-toggle"
+    aria-expanded="true"
+    title="收起/展开快捷栏"
+  >
+    <span class="toggle-dot"></span>
+    <span class="toggle-text">快捷栏</span>
+  </button>
+
+  <div class="quick-panel" id="quick-panel">
+    {
+      f && (
+        <div class="featured-box">
+          <div class="featured-ribbon">
+            <span class="ribbon-star">★</span>
+            <span>本站主推机场</span>
+          </div>
+
+          <div class="featured-head">
+            <img src={f.logo} alt={f.name} width="40" height="40" class="featured-logo" />
+            <div class="featured-meta">
+              <div class="featured-name">{f.name}</div>
+              <div class="featured-line">{f.lineType}</div>
+            </div>
+          </div>
+
+          <div class="featured-stats">
+            <div>
+              <span>实测均速</span>
+              <strong>{f.speedMean} Mbps</strong>
+            </div>
+            <div>
+              <span>峰值速度</span>
+              <strong>{f.speedPeak} Mbps</strong>
+            </div>
+          </div>
+
+          {f.coupon && (
+            <button type="button" class="featured-coupon" data-copy-quick={f.coupon} title="点击复制优惠码">
+              <span>优惠码：{f.coupon}</span>
+              <small>复制</small>
+            </button>
+          )}
+
+          <div class="featured-actions">
+            <a href={f.url} target="_blank" rel="noopener noreferrer nofollow" class="q-btn-primary">
+              直达官网 ↗
+            </a>
+            <a href={`/brands/${featured.id}`} class="q-btn-outline">
+              评测与测速
+            </a>
+          </div>
+        </div>
+      )
+    }
+
+    <div class="quick-links">
+      <div class="quick-links-title">快捷直达</div>
+      <a href="/brands" class="q-link">
+        <span>9 大品牌对比</span>
+        <span>&rarr;</span>
+      </a>
+      <a href="/blog" class="q-link">
+        <span>全部技术文章</span>
+        <span>&rarr;</span>
+      </a>
+      <a href="/categories/协议解析" class="q-link">
+        <span>协议解析专栏</span>
+        <span>&rarr;</span>
+      </a>
+      <a href="/categories/隐私安全" class="q-link">
+        <span>隐私安全防护</span>
+        <span>&rarr;</span>
+      </a>
+      <button type="button" class="q-link q-top" id="quick-top-btn">
+        <span>返回顶部</span>
+        <span>&uarr;</span>
+      </button>
+    </div>
+  </div>
+</aside>
+
+<style>
+  .quick-dock {
+    position: fixed;
+    right: 1.15rem;
+    top: 5.25rem;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.45rem;
+  }
+
+  .quick-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.72rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s ease;
+  }
+
+  .quick-toggle:hover {
+    border-color: var(--accent);
+  }
+
+  .toggle-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+  }
+
+  .quick-panel {
+    width: 224px;
+    padding: 0.85rem;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-md);
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .quick-dock.collapsed .quick-panel {
+    display: none;
+  }
+
+  .featured-box {
+    padding: 0.75rem;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(160deg, var(--accent-soft), var(--emerald-soft));
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .featured-ribbon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--emerald);
+    letter-spacing: 0.03em;
+  }
+
+  .featured-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .featured-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .featured-name {
+    font-size: 0.96rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .featured-line {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+
+  .featured-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+    padding: 0.45rem 0.55rem;
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+  }
+
+  .featured-stats div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .featured-stats span {
+    font-size: 0.68rem;
+    color: var(--text-faint);
+  }
+
+  .featured-stats strong {
+    font-size: 0.78rem;
+    color: var(--accent);
+  }
+
+  .featured-coupon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.32rem 0.55rem;
+    border-radius: 6px;
+    border: 1px dashed var(--emerald);
+    background: var(--bg-elevated);
+    color: var(--emerald);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .featured-coupon small {
+    font-family: var(--font-sans);
+    opacity: 0.85;
+  }
+
+  .featured-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .q-btn-primary,
+  .q-btn-outline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.44rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.15s ease;
+  }
+
+  .q-btn-primary {
+    background: var(--accent);
+    color: #0b0f17;
+  }
+
+  :global([data-theme="light"]) .q-btn-primary {
+    color: #ffffff;
+  }
+
+  .q-btn-primary:hover {
+    background: var(--accent-hover);
+  }
+
+  .q-btn-outline {
+    background: var(--bg-elevated);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+  }
+
+  .q-btn-outline:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .quick-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .quick-links-title {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--text-faint);
+    padding: 0 0.35rem 0.2rem;
+  }
+
+  .q-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.38rem 0.45rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .q-link:hover {
+    background: var(--bg-subtle);
+    color: var(--accent);
+  }
+
+  .q-top {
+    margin-top: 0.2rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.48rem;
+  }
+
+  @media (max-width: 1480px) {
+    .quick-dock {
+      right: 0.75rem;
+      top: auto;
+      bottom: 1.25rem;
+      flex-direction: column-reverse;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const dock = document.getElementById('quick-dock');
+    const toggle = document.getElementById('quick-toggle');
+    const topBtn = document.getElementById('quick-top-btn');
+    const copyBtn = document.querySelector('[data-copy-quick]');
+
+    // On narrower screens, start collapsed so it never blocks content
+    const saved = localStorage.getItem('tzvpn-quick-collapsed');
+    const shouldCollapse = saved !== null ? saved === '1' : window.innerWidth <= 1480;
+    if (shouldCollapse && dock && toggle) {
+      dock.classList.add('collapsed');
+      toggle.setAttribute('aria-expanded', 'false');
+    }
+
+    toggle?.addEventListener('click', () => {
+      if (!dock) return;
+      const collapsed = dock.classList.toggle('collapsed');
+      toggle.setAttribute('aria-expanded', String(!collapsed));
+      localStorage.setItem('tzvpn-quick-collapsed', collapsed ? '1' : '0');
+    });
+
+    topBtn?.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    copyBtn?.addEventListener('click', async () => {
+      const code = copyBtn.getAttribute('data-copy-quick');
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        const small = copyBtn.querySelector('small');
+        if (small) {
+          small.textContent = '已复制 ✓';
+          setTimeout(() => (small.textContent = '复制'), 1600);
+        }
+      } catch {}
+    });
+  })();
+</script>

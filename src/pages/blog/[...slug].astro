@@ -1,0 +1,276 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog')).sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+  );
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prevPost: index < posts.length - 1 ? posts[index + 1] : null,
+      nextPost: index > 0 ? posts[index - 1] : null,
+    },
+  }));
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+const { title, description, pubDate, updatedDate, category, tags, readingTime } = post.data;
+
+const formattedDate = pubDate.toLocaleDateString('zh-CN', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="container post-layout">
+    <article class="post-main">
+      <nav class="breadcrumbs" aria-label="面包屑导航">
+        <a href="/">首页</a>
+        <span>/</span>
+        <a href="/blog">全部文章</a>
+        <span>/</span>
+        <a href={`/categories/${encodeURIComponent(category)}`}>{category}</a>
+      </nav>
+
+      <header class="post-header">
+        <div class="post-meta">
+          <a href={`/categories/${encodeURIComponent(category)}`} class="badge">{category}</a>
+          <span>发布于 <time datetime={pubDate.toISOString()}>{formattedDate}</time></span>
+          <span>&middot;</span>
+          <span>预计阅读 {readingTime}</span>
+          {
+            updatedDate && (
+              <>
+                <span>&middot;</span>
+                <span>更新于 {updatedDate.toLocaleDateString('zh-CN')}</span>
+              </>
+            )
+          }
+        </div>
+        <h1 class="post-title">{title}</h1>
+        <p class="post-lead">{description}</p>
+      </header>
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      {
+        tags.length > 0 && (
+          <div class="post-footer-tags">
+            <span class="tags-label">标签：</span>
+            {tags.map((tag) => (
+              <span class="tag">#{tag}</span>
+            ))}
+          </div>
+        )
+      }
+
+      <nav class="post-nav" aria-label="上下篇导航">
+        {
+          prevPost ? (
+            <a href={`/blog/${prevPost.id}`} class="post-nav-card">
+              <span class="post-nav-dir">&larr; 上一篇</span>
+              <span class="post-nav-title">{prevPost.data.title}</span>
+            </a>
+          ) : (
+            <div />
+          )
+        }
+        {
+          nextPost && (
+            <a href={`/blog/${nextPost.id}`} class="post-nav-card post-nav-next">
+              <span class="post-nav-dir">下一篇 &rarr;</span>
+              <span class="post-nav-title">{nextPost.data.title}</span>
+            </a>
+          )
+        }
+      </nav>
+    </article>
+
+    {
+      tocHeadings.length > 0 && (
+        <aside class="post-toc" aria-label="文章目录">
+          <div class="toc-inner">
+            <div class="toc-title">目录</div>
+            <ul class="toc-list">
+              {tocHeadings.map((h) => (
+                <li class:list={['toc-item', `toc-depth-${h.depth}`]}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .post-layout {
+    padding-top: 2rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  .breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.86rem;
+    color: var(--text-faint);
+    margin-bottom: 1.5rem;
+  }
+
+  .breadcrumbs a:hover {
+    color: var(--accent);
+  }
+
+  .post-header {
+    margin-bottom: 2.25rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .post-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    margin-bottom: 0.9rem;
+  }
+
+  .post-title {
+    margin: 0 0 0.85rem;
+    font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+    line-height: 1.25;
+  }
+
+  .post-lead {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--text-muted);
+  }
+
+  .post-footer-tags {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .tags-label {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+  }
+
+  .post-nav {
+    margin-top: 2rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .post-nav-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 1rem 1.15rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    transition: border-color 0.15s ease;
+  }
+
+  .post-nav-card:hover {
+    border-color: var(--accent);
+  }
+
+  .post-nav-next {
+    text-align: right;
+  }
+
+  .post-nav-dir {
+    font-size: 0.8rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .post-nav-title {
+    font-size: 0.94rem;
+    font-weight: 600;
+  }
+
+  .post-toc {
+    position: sticky;
+    top: 88px;
+  }
+
+  .toc-inner {
+    padding: 1rem 1.1rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .toc-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 0.65rem;
+    color: var(--text);
+  }
+
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .toc-item a {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+    display: block;
+  }
+
+  .toc-item a:hover {
+    color: var(--accent);
+  }
+
+  .toc-depth-3 {
+    padding-left: 0.85rem;
+  }
+
+  @media (max-width: 960px) {
+    .post-layout {
+      grid-template-columns: 1fr;
+    }
+    .post-toc {
+      display: none;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .post-nav {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

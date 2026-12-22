@@ -1,0 +1,472 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const brands = (await getCollection('brands')).sort((a, b) => a.data.order - b.data.order);
+  return brands.map((brand, index) => ({
+    params: { slug: brand.id },
+    props: {
+      brand,
+      prevBrand: index > 0 ? brands[index - 1] : null,
+      nextBrand: index < brands.length - 1 ? brands[index + 1] : null,
+    },
+  }));
+}
+
+const { brand, prevBrand, nextBrand } = Astro.props;
+const { Content, headings } = await render(brand);
+const b = brand.data;
+const tocHeadings = headings.filter((h) => h.depth === 2);
+---
+
+<BaseLayout title={`${b.name} 评测、价格与测速报告`} description={b.tagline}>
+  <div class="container brand-detail-layout">
+    <div class="brand-main">
+      <nav class="breadcrumbs" aria-label="面包屑导航">
+        <a href="/">首页</a>
+        <span>/</span>
+        <a href="/brands">推荐品牌</a>
+        <span>/</span>
+        <span>{b.name}</span>
+      </nav>
+
+      <section class="brand-hero-card">
+        <div class="brand-hero-top">
+          <img src={b.logo} alt={`${b.name} Logo`} class="hero-logo" width="72" height="72" />
+          <div class="hero-meta">
+            <div class="hero-badges">
+              <span class="badge">{b.lineType}</span>
+              <span class="badge badge-emerald">{b.protocol}</span>
+              {b.coupon && (
+                <button type="button" class="coupon-tag" id="detail-coupon-btn" data-copy={b.coupon} title="点击复制优惠码">
+                  <span>优惠码：{b.coupon}{b.couponDesc ? `（${b.couponDesc}）` : ''}</span>
+                </button>
+              )}
+            </div>
+            <h1 class="hero-name">
+              {b.name}
+              {b.englishName && <span class="hero-en">{b.englishName}</span>}
+            </h1>
+            <p class="hero-tagline">{b.tagline}</p>
+          </div>
+        </div>
+
+        <div class="specs-grid">
+          <div class="spec-box">
+            <span class="spec-label">起步月付</span>
+            <strong class="spec-value">{b.minMonthly}</strong>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">起步年付</span>
+            <strong class="spec-value">{b.minYearly}</strong>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">入门流量</span>
+            <strong class="spec-value">{b.entryTraffic}</strong>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">最高流量</span>
+            <strong class="spec-value">{b.maxTraffic || '多档可选'}</strong>
+          </div>
+        </div>
+
+        <div class="hero-cta-row">
+          <a href={b.url} target="_blank" rel="noopener noreferrer nofollow" class="btn btn-primary">
+            前往 {b.name} 官网注册 / 购买 &rarr;
+          </a>
+          <a href="/brands" class="btn btn-outline">对比其他品牌</a>
+        </div>
+      </section>
+
+      <section class="speedtest-section">
+        <div class="speedtest-header">
+          <div>
+            <h2>实测速度与节点表现</h2>
+            <p>测试节点：{b.speedNodes} 个 &middot; 采集日期：{b.speedDate}</p>
+          </div>
+          <div class="speed-stats">
+            <div class="stat-pill">
+              <span class="stat-k">平均速度</span>
+              <span class="stat-v accent">{b.speedMean} Mbps</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-k">峰值速度</span>
+              <span class="stat-v emerald">{b.speedPeak} Mbps</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-k">平均延迟</span>
+              <span class="stat-v">{b.speedRtt} ms</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="speedtest-img-wrap">
+          <img src={b.speedImage} alt={`${b.name} 节点测速图`} loading="lazy" />
+        </div>
+      </section>
+
+      <article class="prose brand-prose">
+        <Content />
+      </article>
+
+      <nav class="brand-nav" aria-label="品牌切换">
+        {
+          prevBrand ? (
+            <a href={`/brands/${prevBrand.id}`} class="brand-nav-card">
+              <span class="nav-dir">&larr; 上一个品牌</span>
+              <span class="nav-name">{prevBrand.data.name}</span>
+            </a>
+          ) : (
+            <div />
+          )
+        }
+        {
+          nextBrand && (
+            <a href={`/brands/${nextBrand.id}`} class="brand-nav-card nav-next">
+              <span class="nav-dir">下一个品牌 &rarr;</span>
+              <span class="nav-name">{nextBrand.data.name}</span>
+            </a>
+          )
+        }
+      </nav>
+    </div>
+
+    {
+      tocHeadings.length > 0 && (
+        <aside class="brand-toc" aria-label="页面目录">
+          <div class="toc-inner">
+            <div class="toc-title">内容导航</div>
+            <ul class="toc-list">
+              {tocHeadings.map((h) => (
+                <li>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .brand-detail-layout {
+    padding-top: 2rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 2.5rem;
+    align-items: start;
+  }
+
+  .breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.86rem;
+    color: var(--text-faint);
+    margin-bottom: 1.25rem;
+  }
+
+  .breadcrumbs a:hover {
+    color: var(--accent);
+  }
+
+  .brand-hero-card {
+    padding: 1.75rem;
+    border-radius: var(--radius-lg);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 2rem;
+  }
+
+  .brand-hero-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 14px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .coupon-tag {
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    padding: 0.22rem 0.6rem;
+    border-radius: 9999px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .coupon-tag:hover {
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+
+  .hero-name {
+    margin: 0 0 0.4rem;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .hero-en {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-faint);
+  }
+
+  .hero-tagline {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.98rem;
+  }
+
+  .specs-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .spec-box {
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .spec-label {
+    font-size: 0.76rem;
+    color: var(--text-faint);
+  }
+
+  .spec-value {
+    font-size: 0.98rem;
+    color: var(--text);
+  }
+
+  .hero-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .speedtest-section {
+    padding: 1.5rem;
+    border-radius: var(--radius-lg);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    margin-bottom: 2rem;
+  }
+
+  .speedtest-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+
+  .speedtest-header h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.3rem;
+  }
+
+  .speedtest-header p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .speed-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .stat-pill {
+    padding: 0.45rem 0.85rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .stat-k {
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+
+  .stat-v {
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .stat-v.accent {
+    color: var(--accent);
+  }
+
+  .stat-v.emerald {
+    color: var(--emerald);
+  }
+
+  .speedtest-img-wrap {
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--code-bg);
+  }
+
+  .speedtest-img-wrap img {
+    width: 100%;
+    height: auto;
+  }
+
+  .brand-prose {
+    padding: 1.75rem;
+    border-radius: var(--radius-lg);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+  }
+
+  .brand-nav {
+    margin-top: 2rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .brand-nav-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1rem 1.15rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .brand-nav-card:hover {
+    border-color: var(--accent);
+  }
+
+  .nav-next {
+    text-align: right;
+  }
+
+  .nav-dir {
+    font-size: 0.8rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .nav-name {
+    font-weight: 700;
+  }
+
+  .brand-toc {
+    position: sticky;
+    top: 88px;
+  }
+
+  .toc-inner {
+    padding: 1rem 1.1rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .toc-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 0.65rem;
+  }
+
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .toc-list a {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    display: block;
+    line-height: 1.4;
+  }
+
+  .toc-list a:hover {
+    color: var(--accent);
+  }
+
+  @media (max-width: 960px) {
+    .brand-detail-layout {
+      grid-template-columns: 1fr;
+    }
+    .brand-toc {
+      display: none;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .specs-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .brand-hero-top {
+      flex-direction: column;
+    }
+    .brand-nav {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script is:inline>
+  const detailBtn = document.getElementById('detail-coupon-btn');
+  detailBtn?.addEventListener('click', async () => {
+    const code = detailBtn.getAttribute('data-copy');
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      const span = detailBtn.querySelector('span');
+      const old = span ? span.textContent : '';
+      if (span) span.textContent = `已复制：${code} ✓`;
+      setTimeout(() => {
+        if (span) span.textContent = old;
+      }, 1600);
+    } catch {}
+  });
+</script>

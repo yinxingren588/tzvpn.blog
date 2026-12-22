@@ -1,0 +1,90 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CATEGORIES } from '../../consts';
+
+const allPosts = await getCollection('blog');
+---
+
+<BaseLayout title="分类专栏" description="按技术专题浏览梯子vpn 博客文章。">
+  <div class="container page-wrap">
+    <header class="page-header">
+      <h1>分类专栏</h1>
+      <p>按主题体系浏览文章，快速定位你关心的协议原理、隐私防护与配置实战。</p>
+    </header>
+
+    <div class="cat-list">
+      {
+        CATEGORIES.map((cat) => {
+          const posts = allPosts.filter((p) => p.data.category === cat.name);
+          return (
+            <a href={`/categories/${encodeURIComponent(cat.slug)}`} class="cat-item">
+              <div class="cat-item-head">
+                <h2>{cat.name}</h2>
+                <span class="badge">{posts.length} 篇文章</span>
+              </div>
+              <p>{cat.description}</p>
+            </a>
+          );
+        })
+      }
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .page-wrap {
+    padding-top: 2.5rem;
+  }
+
+  .page-header {
+    margin-bottom: 2rem;
+  }
+
+  .page-header h1 {
+    margin: 0 0 0.45rem;
+    font-size: 2rem;
+  }
+
+  .page-header p {
+    margin: 0;
+    color: var(--text-muted);
+  }
+
+  .cat-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .cat-item {
+    padding: 1.5rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .cat-item:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .cat-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.65rem;
+  }
+
+  .cat-item-head h2 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+
+  .cat-item p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+  }
+</style>

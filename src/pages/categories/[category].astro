@@ -1,0 +1,83 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import { CATEGORIES } from '../../consts';
+
+export async function getStaticPaths() {
+  const allPosts = await getCollection('blog');
+  const categoryNames = Array.from(
+    new Set([...CATEGORIES.map((c) => c.name), ...allPosts.map((p) => p.data.category)])
+  );
+
+  return categoryNames.map((cat) => ({
+    params: { category: cat },
+    props: {
+      categoryName: cat,
+      categoryInfo: CATEGORIES.find((c) => c.name === cat),
+      posts: allPosts
+        .filter((p) => p.data.category === cat)
+        .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
+    },
+  }));
+}
+
+const { categoryName, categoryInfo, posts } = Astro.props;
+---
+
+<BaseLayout title={`分类：${categoryName}`} description={categoryInfo?.description}>
+  <div class="container cat-page">
+    <header class="cat-header">
+      <a href="/categories" class="back-link">&larr; 返回全部分类</a>
+      <h1>{categoryName}</h1>
+      {categoryInfo && <p>{categoryInfo.description}</p>}
+    </header>
+
+    {
+      posts.length > 0 ? (
+        <div class="posts-grid">
+          {posts.map((post) => (
+            <PostCard post={post} />
+          ))}
+        </div>
+      ) : (
+        <div class="empty-box">该分类下暂时还没有文章。</div>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .cat-page {
+    padding-top: 2.5rem;
+  }
+
+  .cat-header {
+    margin-bottom: 2rem;
+  }
+
+  .back-link {
+    display: inline-block;
+    font-size: 0.88rem;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+  }
+
+  .cat-header h1 {
+    margin: 0 0 0.4rem;
+    font-size: 2rem;
+  }
+
+  .cat-header p {
+    margin: 0;
+    color: var(--text-muted);
+  }
+
+  .empty-box {
+    padding: 2.5rem;
+    text-align: center;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+  }
+</style>

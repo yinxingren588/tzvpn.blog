@@ -1,0 +1,252 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BrandGrid from '../components/BrandGrid.astro';
+
+const brands = (await getCollection('brands')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout title="推荐品牌与测速对比" description="梯子vpn 精选 9 大服务品牌，包含 Logo、套餐价格、流量规格与实测速度对比。">
+  <div class="container brands-page">
+    <header class="brands-header">
+      <div class="badge badge-emerald">品牌评测与测速</div>
+      <h1>推荐服务品牌与套餐对比</h1>
+      <p>
+        共收录 <strong>{brands.length}</strong> 个主流服务品牌，提供起步月/年付价格、流量配额、优惠码与节点实测速度图。
+      </p>
+
+      <div class="sort-bar" role="group" aria-label="排序方式">
+        <span class="sort-label">排序：</span>
+        <button type="button" class="sort-btn active" data-sort="order">默认推荐</button>
+        <button type="button" class="sort-btn" data-sort="mean">实测均速最高</button>
+        <button type="button" class="sort-btn" data-sort="peak">峰值速度最高</button>
+        <button type="button" class="sort-btn" data-sort="rtt">平均延迟最低</button>
+      </div>
+    </header>
+
+    <section class="compare-section">
+      <div class="table-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>品牌</th>
+              <th>线路 / 协议</th>
+              <th>起步月付</th>
+              <th>起步年付</th>
+              <th>流量范围</th>
+              <th>实测均速 / 峰值</th>
+              <th>平均延迟</th>
+              <th>优惠码</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="compare-tbody">
+            {
+              brands.map((brand) => {
+                const b = brand.data;
+                return (
+                  <tr
+                    data-order={b.order}
+                    data-mean={b.speedMean}
+                    data-peak={b.speedPeak}
+                    data-rtt={b.speedRtt}
+                  >
+                    <td>
+                      <a href={`/brands/${brand.id}`} class="tbl-brand">
+                        <img src={b.logo} alt={b.name} width="26" height="26" loading="lazy" />
+                        <span>{b.name}</span>
+                      </a>
+                    </td>
+                    <td>{b.lineType}</td>
+                    <td>{b.minMonthly}</td>
+                    <td>{b.minYearly}</td>
+                    <td>{b.entryTraffic} ~ {b.maxTraffic || '多档'}</td>
+                    <td>
+                      <span class="speed-cell">{b.speedMean} / {b.speedPeak} Mbps</span>
+                    </td>
+                    <td>{b.speedRtt} ms</td>
+                    <td>{b.coupon ? <code>{b.coupon}</code> : '—'}</td>
+                    <td class="tbl-actions">
+                      <a href={`/brands/${brand.id}`} class="tbl-link">评测</a>
+                      <a href={b.url} target="_blank" rel="noopener noreferrer nofollow" class="tbl-link primary">官网 ↗</a>
+                    </td>
+                  </tr>
+                );
+              })
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <BrandGrid />
+  </div>
+</BaseLayout>
+
+<style>
+  .brands-page {
+    padding-top: 2.5rem;
+  }
+
+  .brands-header {
+    margin-bottom: 1.75rem;
+  }
+
+  .brands-header h1 {
+    margin: 0.75rem 0 0.45rem;
+    font-size: 2rem;
+  }
+
+  .brands-header p {
+    margin: 0 0 1.25rem;
+    color: var(--text-muted);
+  }
+
+  .sort-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .sort-label {
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .sort-btn {
+    padding: 0.36rem 0.82rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .sort-btn:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .sort-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b0f17;
+    font-weight: 600;
+  }
+
+  :global([data-theme="light"]) .sort-btn.active {
+    color: #ffffff;
+  }
+
+  .compare-section {
+    margin-bottom: 2.5rem;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    white-space: nowrap;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    padding: 0.75rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .compare-table th {
+    background: var(--bg-subtle);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .compare-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .tbl-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 700;
+  }
+
+  .tbl-brand img {
+    border-radius: 6px;
+    object-fit: cover;
+  }
+
+  .tbl-brand:hover {
+    color: var(--accent);
+  }
+
+  .speed-cell {
+    font-weight: 600;
+    color: var(--emerald);
+  }
+
+  .tbl-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .tbl-link {
+    padding: 0.25rem 0.55rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .tbl-link.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b0f17;
+  }
+
+  :global([data-theme="light"]) .tbl-link.primary {
+    color: #ffffff;
+  }
+</style>
+
+<script is:inline>
+  const sortBtns = document.querySelectorAll('.sort-btn');
+  const tbody = document.getElementById('compare-tbody');
+  const grid = document.getElementById('brands-grid');
+
+  function sortItems(container, selector, key, asc) {
+    if (!container) return;
+    const items = Array.from(container.querySelectorAll(selector));
+    items.sort((a, b) => {
+      const va = parseFloat(a.getAttribute('data-' + key) || '0');
+      const vb = parseFloat(b.getAttribute('data-' + key) || '0');
+      return asc ? va - vb : vb - va;
+    });
+    items.forEach((el) => container.appendChild(el));
+  }
+
+  sortBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sortBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const key = btn.getAttribute('data-sort') || 'order';
+      const asc = key === 'order' || key === 'rtt';
+      sortItems(tbody, 'tr', key, asc);
+      sortItems(grid, '.brand-card', key, asc);
+    });
+  });
+</script>

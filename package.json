@@ -1,0 +1,21 @@
+{
+  "name": "tzvpn.blog",
+  "version": "1.0.0",
+  "description": "梯子vpn - 专注于网络自由、隐私安全与代理技术的博客",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^7.5.3"
+  }
+}
